@@ -74,12 +74,15 @@ export default function AgentCard({ agent, compact = false, onClick }) {
   if (compact) {
     // Compact mobile view
     return (
-      <div 
+      <button
+        type="button"
         onClick={handleClick}
         className={`
-        agent-card p-2.5 rounded-lg cursor-pointer transition-all touch-target
+        agent-card w-full text-left p-2.5 rounded-lg cursor-pointer transition-all touch-target
         ${status === 'working' ? 'bg-[#242b3d] border-l-2 border-green-400' : 'hover:bg-[#242b3d]/50'}
-      `}>
+      `}
+        aria-label={`${name}, ${statusLabels[status] || 'OFFLINE'}`}
+      >
         <div className="flex items-center gap-2">
           <div 
             className="w-6 h-6 rounded-full flex items-center justify-center text-white text-[10px] font-semibold flex-shrink-0"
@@ -101,21 +104,24 @@ export default function AgentCard({ agent, compact = false, onClick }) {
             <span className={`w-2.5 h-2.5 rounded-full ${statusColors[status] || statusColors.offline} ${status === 'working' ? 'status-pulse' : ''}`}></span>
           </div>
         </div>
-      </div>
+      </button>
     )
   }
 
   // Standard view
   return (
-    <div 
+    <button
+      type="button"
       onClick={handleClick}
       className={`
-      p-3 rounded-lg cursor-pointer transition-all duration-300
+      w-full text-left p-3 rounded-lg cursor-pointer transition-all duration-300
       ${status === 'working' ? 'bg-[#242b3d]' : ''}
       ${status === 'blocked' ? 'bg-[#2d242b]' : ''}
       ${status !== 'working' && status !== 'blocked' ? 'hover:bg-[#242b3d]/50' : ''}
       ${isAnimating ? 'scale-[1.02] shadow-lg shadow-green-400/10' : ''}
-    `}>
+    `}
+      aria-label={`${name}, ${statusLabels[status] || 'OFFLINE'}`}
+    >
       <div className="flex items-center gap-3">
         {/* Initial Circle */}
         <div 
@@ -132,7 +138,7 @@ export default function AgentCard({ agent, compact = false, onClick }) {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <span className="agent-card-name font-medium text-white text-sm">{name}</span>
-            <span className={`text-[10px] px-1.5 py-0.5 rounded border ${typeColors[type] || typeColors.SPC}`}>
+            <span className={`text-[10px] px-1.5 py-0.5 rounded border flex-shrink-0 ${typeColors[type] || typeColors.SPC}`}>
               {type}
             </span>
           </div>
@@ -141,7 +147,7 @@ export default function AgentCard({ agent, compact = false, onClick }) {
 
         <div className="flex flex-col items-end gap-0.5 ml-2 flex-shrink-0">
           <div className="flex items-center gap-2">
-            <span className={`text-[10px] font-medium ${statusTextColors[status] || 'text-gray-500'}`}>
+            <span className={`text-[10px] font-medium whitespace-nowrap ${statusTextColors[status] || 'text-gray-500'}`}>
               {statusLabels[status] || 'OFFLINE'}
             </span>
             <span className={`
@@ -163,6 +169,6 @@ export default function AgentCard({ agent, compact = false, onClick }) {
           {currentTask.length > 45 ? currentTask.slice(0, 45) + '...' : currentTask}
         </div>
       )}
-    </div>
+    </button>
   )
 }

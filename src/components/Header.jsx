@@ -97,8 +97,12 @@ export default function Header({ activeCount, totalCount, queuedMissions = 0, co
         </div>
 
         {/* Connection status */}
-        <div className={`header-status flex items-center gap-1 md:gap-2 ${connectionTextColors[connectionStatus] || connectionTextColors.connecting}`}>
-          <span className={`w-2 h-2 rounded-full ${connectionColors[connectionStatus] || connectionColors.connecting}`}></span>
+        <div
+          className={`header-status flex items-center gap-1 md:gap-2 ${connectionTextColors[connectionStatus] || connectionTextColors.connecting}`}
+          role="status"
+          aria-live="polite"
+        >
+          <span className={`w-2 h-2 rounded-full ${connectionColors[connectionStatus] || connectionColors.connecting}`} aria-hidden="true"></span>
           <span className="text-xs md:text-sm font-medium hidden sm:inline">{connectionLabels[connectionStatus] || 'CONNECTING'}</span>
         </div>
       </div>

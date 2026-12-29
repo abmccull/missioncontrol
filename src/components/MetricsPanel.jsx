@@ -1,15 +1,14 @@
 import { useState, useEffect, useCallback } from 'react'
+import { apiFetch } from '../lib/api'
 
 function MetricsPanel() {
   const [metrics, setMetrics] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  const API_URL = import.meta.env.VITE_API_URL || 'https://api.woodfloorwarehouse.cc'
-
   const fetchMetrics = useCallback(async () => {
     try {
-      const res = await fetch(`${API_URL}/api/metrics`)
+      const res = await apiFetch('/api/metrics')
       if (!res.ok) throw new Error('Failed to fetch metrics')
       const data = await res.json()
       setMetrics(data)
@@ -19,7 +18,7 @@ function MetricsPanel() {
     } finally {
       setLoading(false)
     }
-  }, [API_URL])
+  }, [])
 
   useEffect(() => {
     fetchMetrics()
