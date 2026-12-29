@@ -1,26 +1,7 @@
 import AgentCard from './AgentCard'
 
-// Fallback agents for when API isn't ready (our actual squad)
-const fallbackAgents = [
-  { name: 'JARVIS', emoji: '🎯', role: 'Chief Orchestrator', status: 'working', type: 'EXEC' },
-  { name: 'HUNTER', emoji: '🎯', role: 'Sales & Relationships', status: 'working', type: 'SPC' },
-  { name: 'INBOX', emoji: '📧', role: 'Email Intelligence', status: 'working', type: 'SPC' },
-  { name: 'MONEY', emoji: '💰', role: 'Revenue Intelligence', status: 'working', type: 'SPC' },
-  { name: 'LINKEDIN', emoji: '💼', role: 'LinkedIn Growth', status: 'working', type: 'SPC' },
-  { name: 'XPERT', emoji: '🐦', role: 'X/Twitter', status: 'blocked', type: 'SPC' },
-  { name: 'DISPATCH', emoji: '📰', role: 'Newsletter', status: 'working', type: 'SPC' },
-  { name: 'SCOUT', emoji: '🔍', role: 'Research & Intel', status: 'working', type: 'SPC' },
-  { name: 'FORGE', emoji: '🔨', role: 'Builder/Developer', status: 'working', type: 'SPC' },
-  { name: 'ORACLE', emoji: '🔮', role: 'Trading Intelligence', status: 'working', type: 'SPC' },
-  { name: 'VIBE', emoji: '🎨', role: 'Marketing Systems', status: 'standby', type: 'SPC' },
-  { name: 'SENTINEL', emoji: '🛡️', role: 'Security & Ops', status: 'working', type: 'SPC' },
-  { name: 'NEXUS', emoji: '🔗', role: 'System Intelligence', status: 'standby', type: 'SPC' },
-  { name: 'CLAW', emoji: '🦀', role: 'OpenClaw Specialist', status: 'working', type: 'SPC' },
-  { name: 'CRITIC', emoji: '🎭', role: 'Quality Control', status: 'standby', type: 'SPC' },
-]
-
 export default function AgentPanel({ agents, loading, isMobile = false, inline = false, onClose, onAgentClick }) {
-  const displayAgents = agents.length > 0 ? agents : fallbackAgents
+  const displayAgents = agents
   
   const activeCount = displayAgents.filter(a => a.status === 'working').length
   const blockedCount = displayAgents.filter(a => a.status === 'blocked').length
@@ -110,7 +91,7 @@ export default function AgentPanel({ agents, loading, isMobile = false, inline =
 
   // Desktop view
   return (
-    <aside className="w-56 bg-[#1a1f2e] border-r border-gray-700/50 flex flex-col desktop-sidebar">
+    <aside className="w-64 bg-[#1a1f2e] border-r border-gray-700/50 flex flex-col desktop-sidebar">
       {/* Header */}
       <div className="p-3 border-b border-gray-700/50">
         <div className="flex items-center justify-between mb-2">
@@ -118,11 +99,7 @@ export default function AgentPanel({ agents, loading, isMobile = false, inline =
             <h2 className="text-xs font-semibold text-white uppercase tracking-wide">Agents</h2>
             <span className="text-[10px] text-gray-500">{displayAgents.length}</span>
           </div>
-          <button className="text-gray-400 hover:text-white w-5 h-5 flex items-center justify-center rounded hover:bg-[#242b3d] transition-colors">
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-            </svg>
-          </button>
+          <span className="sr-only">{blockedCount} blocked</span>
         </div>
         
         {/* Status Summary */}

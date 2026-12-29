@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
+import { getWebSocketUrl } from '../lib/api'
 
-const WS_URL = import.meta.env.VITE_WS_URL || 'wss://api.woodfloorwarehouse.cc/ws'
 const RECONNECT_DELAY = 3000
 const MAX_RECONNECT_ATTEMPTS = 10
 
@@ -12,41 +12,39 @@ export function useWebSocket() {
   const reconnectAttempts = useRef(0)
   const reconnectTimeout = useRef(null)
   const connectRef = useRef(null)
+  const closedByUser = useRef(false)
 
   const connect = useCallback(() => {
     if (wsRef.current?.readyState === WebSocket.OPEN) return
-    
+
     try {
-      const ws = new WebSocket(WS_URL)
+      const ws = new WebSocket(getWebSocketUrl())
       wsRef.current = ws
-      
+
       ws.onopen = () => {
-        console.log('WebSocket connected')
         setIsConnected(true)
         setConnectionStatus('connected')
         reconnectAttempts.current = 0
       }
-      
+
       ws.onclose = () => {
-        console.log('WebSocket disconnected')
         setIsConnected(false)
+        if (closedByUser.current) return
         setConnectionStatus('reconnecting')
-        
-        // Auto-reconnect with exponential backoff
+
         if (reconnectAttempts.current < MAX_RECONNECT_ATTEMPTS) {
           const delay = RECONNECT_DELAY * Math.pow(1.5, reconnectAttempts.current)
           reconnectAttempts.current++
-          console.log(`Reconnecting in ${delay}ms (attempt ${reconnectAttempts.current})`)
           reconnectTimeout.current = setTimeout(() => connectRef.current?.(), delay)
         } else {
           setConnectionStatus('failed')
         }
       }
-      
-      ws.onerror = (error) => {
-        console.error('WebSocket error:', error)
+
+      ws.onerror = () => {
+        // The close handler drives reconnect state.
       }
-      
+
       ws.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data)
@@ -61,15 +59,16 @@ export function useWebSocket() {
     }
   }, [])
 
-  // Keep ref updated with latest connect function
   useEffect(() => {
     connectRef.current = connect
   }, [connect])
 
   useEffect(() => {
+    closedByUser.current = false
     connect()
-    
+
     return () => {
+      closedByUser.current = true
       if (reconnectTimeout.current) {
         clearTimeout(reconnectTimeout.current)
       }
@@ -81,36 +80,19 @@ export function useWebSocket() {
 
   const reconnect = useCallback(() => {
     reconnectAttempts.current = 0
+    closedByUser.current = false
     if (wsRef.current) {
       wsRef.current.close()
     }
     connect()
   }, [connect])
 
-  return { 
-    isConnected, 
-    lastMessage, 
+  return {
+    isConnected,
+    lastMessage,
     connectionStatus,
-    reconnect 
+    reconnect,
   }
-}
-
-// Hook for subscribing to specific event types
-export function useWebSocketEvent(eventType, callback) {
-  const { lastMessage, isConnected } = useWebSocket()
-  const callbackRef = useRef(callback)
-  
-  useEffect(() => {
-    callbackRef.current = callback
-  }, [callback])
-  
-  useEffect(() => {
-    if (lastMessage && lastMessage.type === eventType) {
-      callbackRef.current(lastMessage.payload)
-    }
-  }, [lastMessage, eventType])
-  
-  return isConnected
 }
 
 export default useWebSocket

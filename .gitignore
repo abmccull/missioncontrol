@@ -8,6 +8,8 @@ dist/
 logs
 *.log
 npm-debug.log*
+!fixtures/clawd/logs/
+!fixtures/clawd/logs/**
 
 # Environment
 .env
@@ -26,3 +28,6 @@ Thumbs.db
 
 # Vite
 *.local
+
+# Tests
+coverage/

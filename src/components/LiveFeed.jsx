@@ -15,22 +15,11 @@ const agentTextColors = {
   NEXUS: 'text-teal-400', CLAW: 'text-rose-400', CRITIC: 'text-lime-400',
 }
 
-const fallbackFeed = [
-  { id: 1, agent: 'FORGE', action: 'is working', target: 'Mission Control v2', time: 'just now', type: 'status' },
-  { id: 2, agent: 'SCOUT', action: 'completed', target: 'Evening intel roundup', time: '2m ago', type: 'task' },
-  { id: 3, agent: 'INBOX', action: 'triaged', target: '62 emails today', time: '5m ago', type: 'task' },
-  { id: 4, agent: 'LINKEDIN', action: 'drafted', target: 'Week 9 posts - 126 in pipeline', time: '10m ago', type: 'task' },
-  { id: 5, agent: 'DISPATCH', action: 'curating', target: 'Issue 4 content', time: '12m ago', type: 'task' },
-  { id: 6, agent: 'XPERT', action: 'blocked by', target: 'API rate limit (42+ hours)', time: '15m ago', type: 'status' },
-  { id: 7, agent: 'JARVIS', action: 'assigned', target: 'Dashboard build to FORGE', time: '20m ago', type: 'task' },
-  { id: 8, agent: 'CLAW', action: 'scanned', target: '60+ OpenClaw issues', time: '25m ago', type: 'task' },
-]
-
 const tabs = ['All', 'Tasks', 'Comments', 'Docs', 'Status']
 
 export default function LiveFeed({ feed, loading, isMobile = false, isConnected }) {
   const [activeTab, setActiveTab] = useState('All')
-  const displayFeed = feed.length > 0 ? feed : fallbackFeed
+  const displayFeed = feed
 
   const filteredFeed = activeTab === 'All' 
     ? displayFeed 

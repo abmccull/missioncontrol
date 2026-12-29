@@ -1,0 +1,7 @@
+{
+  "agents": {
+    "jarvis": { "status": "working", "currentTask": "Coordinate morning standup" },
+    "forge": { "status": "working", "currentTask": "Harden Mission Control API" },
+    "scout": { "status": "standby", "currentTask": "Idle after research sweep" }
+  }
+}

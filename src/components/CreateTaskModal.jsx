@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { apiFetch } from '../lib/api'
 
 const agents = [
   'JARVIS', 'HUNTER', 'INBOX', 'MONEY', 'LINKEDIN', 'XPERT', 
@@ -19,7 +20,7 @@ const priorities = [
   { value: 'critical', label: 'Critical', color: 'text-red-400' },
 ]
 
-export default function CreateTaskModal({ isOpen, onClose, onSubmit, apiUrl }) {
+export default function CreateTaskModal({ isOpen, onClose, onSubmit }) {
   const modalRef = useRef(null)
   const titleRef = useRef(null)
   
@@ -77,7 +78,7 @@ export default function CreateTaskModal({ isOpen, onClose, onSubmit, apiUrl }) {
     setError(null)
     
     try {
-      const response = await fetch(`${apiUrl}/api/missions`, {
+      const response = await apiFetch('/api/missions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -118,17 +119,24 @@ export default function CreateTaskModal({ isOpen, onClose, onSubmit, apiUrl }) {
       ref={modalRef}
       className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn"
       onClick={handleBackdropClick}
+      role="presentation"
     >
-      <div className="bg-[#1a1f2e] rounded-xl w-full max-w-lg max-h-[90vh] overflow-hidden shadow-2xl border border-gray-700/50 animate-slideUp">
+      <div
+        className="bg-[#1a1f2e] rounded-xl w-full max-w-lg max-h-[90vh] overflow-hidden shadow-2xl border border-gray-700/50 animate-slideUp"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-task-title"
+      >
         {/* Header */}
         <div className="p-4 md:p-6 border-b border-gray-700/50 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+          <h2 id="create-task-title" className="text-lg font-semibold text-white flex items-center gap-2">
             <span className="text-blue-400">+</span>
             New Task
           </h2>
           <button 
             onClick={onClose}
             className="p-2 text-gray-400 hover:text-white hover:bg-[#242b3d] rounded-lg transition-colors"
+            aria-label="Close new task dialog"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -148,10 +156,11 @@ export default function CreateTaskModal({ isOpen, onClose, onSubmit, apiUrl }) {
             
             {/* Title */}
             <div>
-              <label className="block text-xs text-gray-400 uppercase font-medium mb-2">
+              <label htmlFor="create-task-title-input" className="block text-xs text-gray-400 uppercase font-medium mb-2">
                 Title <span className="text-red-400">*</span>
               </label>
               <input
+                id="create-task-title-input"
                 ref={titleRef}
                 type="text"
                 value={title}
@@ -163,10 +172,11 @@ export default function CreateTaskModal({ isOpen, onClose, onSubmit, apiUrl }) {
             
             {/* Description */}
             <div>
-              <label className="block text-xs text-gray-400 uppercase font-medium mb-2">
+              <label htmlFor="create-task-description" className="block text-xs text-gray-400 uppercase font-medium mb-2">
                 Description
               </label>
               <textarea
+                id="create-task-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Add details, context, or instructions... (Markdown supported)"
@@ -178,11 +188,12 @@ export default function CreateTaskModal({ isOpen, onClose, onSubmit, apiUrl }) {
             
             {/* Assign to */}
             <div>
-              <label className="block text-xs text-gray-400 uppercase font-medium mb-2">
+              <label htmlFor="create-task-assignee" className="block text-xs text-gray-400 uppercase font-medium mb-2">
                 Assign to
               </label>
               <div className="relative">
                 <select
+                  id="create-task-assignee"
                   value={assignedTo}
                   onChange={(e) => setAssignedTo(e.target.value)}
                   className="w-full bg-[#0f1419] border border-gray-700 rounded-lg px-4 py-3 text-white appearance-none focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors cursor-pointer"

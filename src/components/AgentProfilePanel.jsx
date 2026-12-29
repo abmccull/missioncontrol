@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
+import { apiFetch } from '../lib/api'
+import Markdown from './Markdown'
 
 const statusColors = {
   working: 'bg-green-400',
@@ -34,45 +36,6 @@ const priorityColors = {
   low: 'bg-gray-500/20 text-gray-400 border-gray-500/30',
 }
 
-// Parse markdown for display
-function renderMarkdown(text) {
-  if (!text) return null
-  
-  const lines = text.split('\n')
-  const elements = []
-  
-  const processInline = (text) => {
-    // Bold
-    text = text.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-white">$1</strong>')
-    // Italic
-    text = text.replace(/\*(.*?)\*/g, '<em class="italic">$1</em>')
-    // Code
-    text = text.replace(/`(.*?)`/g, '<code class="bg-[#242b3d] px-1.5 py-0.5 rounded text-xs font-mono text-cyan-400">$1</code>')
-    return <span dangerouslySetInnerHTML={{ __html: text }} />
-  }
-  
-  lines.forEach((line, idx) => {
-    const trimmed = line.trim()
-    
-    if (trimmed.startsWith('## ')) {
-      elements.push(<h3 key={idx} className="text-sm font-semibold text-white mt-3 mb-1">{processInline(trimmed.slice(3))}</h3>)
-    } else if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-      elements.push(
-        <div key={idx} className="flex items-start gap-2 my-0.5 text-xs text-gray-300">
-          <span className="text-gray-500 mt-0.5">•</span>
-          <span>{processInline(trimmed.slice(2))}</span>
-        </div>
-      )
-    } else if (trimmed === '') {
-      elements.push(<div key={idx} className="h-1" />)
-    } else if (!trimmed.startsWith('#')) {
-      elements.push(<p key={idx} className="text-gray-300 text-xs leading-relaxed my-0.5">{processInline(trimmed)}</p>)
-    }
-  })
-  
-  return elements
-}
-
 // Format relative time
 function formatRelativeTime(timestamp) {
   if (!timestamp) return 'Unknown'
@@ -92,8 +55,8 @@ function formatRelativeTime(timestamp) {
 function formatCron(expr, tz) {
   const parts = expr.split(' ')
   if (parts.length < 5) return expr
-  
-  const [min, hour, dom, mon, dow] = parts
+
+  const [min, hour, dom, , dow] = parts
   
   let time = ''
   if (hour !== '*' && min !== '*') {
@@ -120,7 +83,7 @@ function formatCron(expr, tz) {
   return `${days} ${time} (${tzShort})`
 }
 
-export default function AgentProfilePanel({ agent, isOpen, onClose, onTaskClick, apiUrl }) {
+export default function AgentProfilePanel({ agent, isOpen, onClose, onTaskClick }) {
   const panelRef = useRef(null)
   const [activeTab, setActiveTab] = useState('overview')
   const [profile, setProfile] = useState(null)
@@ -138,10 +101,11 @@ export default function AgentProfilePanel({ agent, isOpen, onClose, onTaskClick,
     const fetchProfile = async () => {
       setLoading(true)
       try {
+        const agentId = name.toLowerCase()
         const [profileRes, tasksRes, cronsRes] = await Promise.all([
-          fetch(`${apiUrl}/api/agents/${name.toLowerCase()}`).then(r => r.json()).catch(() => ({})),
-          fetch(`${apiUrl}/api/agents/${name.toLowerCase()}/tasks`).then(r => r.json()).catch(() => ({ tasks: [] })),
-          fetch(`${apiUrl}/api/agents/${name.toLowerCase()}/crons`).then(r => r.json()).catch(() => ({ crons: [] })),
+          apiFetch(`/api/agents/${agentId}`).then(r => r.json()).catch(() => ({})),
+          apiFetch(`/api/agents/${agentId}/tasks`).then(r => r.json()).catch(() => ({ tasks: [] })),
+          apiFetch(`/api/agents/${agentId}/crons`).then(r => r.json()).catch(() => ({ crons: [] })),
         ])
         setProfile(profileRes)
         setTasks(tasksRes.tasks || [])
@@ -154,7 +118,7 @@ export default function AgentProfilePanel({ agent, isOpen, onClose, onTaskClick,
     }
     
     fetchProfile()
-  }, [isOpen, name, apiUrl])
+  }, [isOpen, name])
   
   // Close on escape
   useEffect(() => {
@@ -192,8 +156,14 @@ export default function AgentProfilePanel({ agent, isOpen, onClose, onTaskClick,
       ref={panelRef}
       className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex justify-end animate-fadeIn"
       onClick={handleBackdropClick}
+      role="presentation"
     >
-      <div className="w-full max-w-md bg-[#1a1f2e] h-full overflow-hidden shadow-2xl border-l border-gray-700/50 animate-slideInRight flex flex-col">
+      <div
+        className="w-full max-w-md bg-[#1a1f2e] h-full overflow-hidden shadow-2xl border-l border-gray-700/50 animate-slideInRight flex flex-col"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="agent-profile-title"
+      >
         {/* Header */}
         <div className="p-4 md:p-6 border-b border-gray-700/50 flex-shrink-0">
           <div className="flex items-start justify-between gap-4">
@@ -207,7 +177,7 @@ export default function AgentProfilePanel({ agent, isOpen, onClose, onTaskClick,
               </div>
               
               <div>
-                <h2 className="text-xl font-bold text-white">{name}</h2>
+                <h2 id="agent-profile-title" className="text-xl font-bold text-white">{name}</h2>
                 <p className="text-sm text-gray-400">{role}</p>
                 
                 {/* Status indicator */}
@@ -224,6 +194,7 @@ export default function AgentProfilePanel({ agent, isOpen, onClose, onTaskClick,
             <button 
               onClick={onClose}
               className="p-2 text-gray-400 hover:text-white hover:bg-[#242b3d] rounded-lg transition-colors"
+              aria-label="Close agent profile"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -281,7 +252,7 @@ export default function AgentProfilePanel({ agent, isOpen, onClose, onTaskClick,
                     <div>
                       <h3 className="text-xs uppercase text-gray-500 font-medium mb-2">Mission & Identity</h3>
                       <div className="bg-[#242b3d] rounded-lg p-3 text-sm text-gray-300 leading-relaxed">
-                        {renderMarkdown(profile.soulExcerpt)}
+                        <Markdown text={profile.soulExcerpt} compact />
                       </div>
                     </div>
                   )}
@@ -366,7 +337,7 @@ export default function AgentProfilePanel({ agent, isOpen, onClose, onTaskClick,
                   
                   {profile?.workingExcerpt ? (
                     <div className="bg-[#242b3d] rounded-lg p-3">
-                      {renderMarkdown(profile.workingExcerpt)}
+                      <Markdown text={profile.workingExcerpt} compact />
                     </div>
                   ) : (
                     <div className="text-center py-8 text-gray-500 text-sm">

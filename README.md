@@ -1,167 +1,170 @@
-# Mission Control Dashboard
+# Mission Control
 
-Real-time dashboard for monitoring AI agent squads. Built for the Moltbot/OpenClaw ecosystem.
+Real-time dashboard for monitoring an AI agent squad. The React UI shows agent status, a kanban-style mission queue, a live activity feed, and squad metrics. The Express API reads those signals from a local `clawd` filesystem and pushes updates over WebSocket.
 
-![Mission Control](https://img.shields.io/badge/status-alpha-orange)
-![Vercel](https://img.shields.io/badge/deploy-vercel-black)
-![Mobile Responsive](https://img.shields.io/badge/mobile-responsive-green)
+This repository is currently an alpha dashboard. Local development uses the sample data in `fixtures/clawd` unless you point `CLAWD_PATH` at a real installation.
 
-## Features
+## Requirements
 
-- **Agent Status Panel** - Real-time status of all agents (working/standby/offline)
-- **Mission Queue** - Kanban-style task board (queue → progress → review → done)
-- **Live Activity Feed** - Real-time stream of agent actions
-- **Mobile Responsive** - Works on desktop, tablet, and mobile devices
+- Node.js 20 or newer
+- [pnpm](https://pnpm.io/) 10 (the lockfile is `pnpm-lock.yaml`)
 
-## Quick Start
+## Setup
 
 ```bash
-# Install dependencies (use pnpm)
+git clone https://github.com/abmccull/missioncontrol.git
+cd missioncontrol
 pnpm install
-
-# Run development server (frontend + API)
-pnpm start
-
-# Or run separately:
-pnpm run dev      # Frontend on port 3000
-pnpm run server   # API on port 3001
+cp .env.example .env
 ```
 
-## Mobile Features
+`.env` is optional. The defaults below are enough to run the app locally:
 
-The dashboard is fully responsive with these mobile-specific features:
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `CLAWD_PATH` | `fixtures/clawd` when that directory exists | Root of agents, memory, and mission files |
+| `PORT` | `3001` | API + WebSocket port |
+| `HOST` | `0.0.0.0` | Bind address |
+| `CORS_ORIGINS` | localhost Vite origins | Browser origins allowed to call the API |
+| `MISSIONCONTROL_API_TOKEN` | unset | When set, `/api/*` except `/api/health` and `/ws` require this token |
+| `VITE_API_URL` | same origin | Override the frontend API base URL |
+| `VITE_WS_URL` | same-origin `/ws` | Override the frontend WebSocket URL |
+| `VITE_API_TOKEN` | unset | Token the UI sends when the API requires one |
 
-- **Bottom Navigation** - Switch between Agents, Missions, and Feed views
-- **Swipeable Columns** - Horizontal swipe through mission columns on mobile
-- **Hamburger Menu** - Slide-out agent panel
-- **Touch-Friendly** - 44px minimum tap targets
-- **Safe Area Support** - Proper handling of notched devices
+To use a real clawd tree instead of fixtures:
 
-### Breakpoints
+```bash
+CLAWD_PATH=/path/to/clawd pnpm start
+```
 
-| Breakpoint | Layout |
-|------------|--------|
-| Desktop (1200px+) | 3-column layout |
-| Tablet (768-1199px) | 2-column layout |
-| Mobile (<768px) | Single column with bottom nav |
+## Run locally
+
+Start the API and the Vite dev server together:
+
+```bash
+pnpm start
+```
+
+Then open [http://localhost:3000](http://localhost:3000).
+
+You can also run the two processes separately:
+
+```bash
+pnpm run server   # API + WebSocket on port 3001
+pnpm run dev      # UI on port 3000, proxies /api and /ws to 3001
+```
+
+Production-style local run (API serves the built UI):
+
+```bash
+pnpm run build
+pnpm run server
+# open http://localhost:3001
+```
+
+## Scripts
+
+| Command | What it does |
+|---------|----------------|
+| `pnpm start` | API and Vite together |
+| `pnpm run dev` | Vite UI only |
+| `pnpm run server` | Express API and WebSocket |
+| `pnpm run build` | Production frontend build into `dist/` |
+| `pnpm run preview` | Preview the production frontend |
+| `pnpm run lint` | ESLint |
+| `pnpm run typecheck` | TypeScript `checkJs` over server and shared libs |
+| `pnpm test` | Vitest unit and API tests |
 
 ## Architecture
 
 ```
-├── src/                 # React frontend
-│   ├── components/
-│   │   ├── Header.jsx
-│   │   ├── AgentPanel.jsx
-│   │   ├── AgentCard.jsx
-│   │   ├── MissionQueue.jsx
-│   │   ├── TaskCard.jsx
-│   │   ├── LiveFeed.jsx
-│   │   └── MobileNav.jsx
-│   ├── App.jsx
-│   └── index.css
+├── src/                      React frontend
+│   ├── components/           Dashboard panels, modals, markdown renderer
+│   ├── hooks/useWebSocket.js Reconnecting WebSocket client
+│   ├── lib/                  API URL helpers and safe markdown parsing
+│   └── App.jsx
 ├── server/
-│   └── index.js         # Express API
-├── .github/
-│   └── workflows/
-│       └── deploy.yml   # CI/CD pipeline
-├── vercel.json          # Vercel config
-└── package.json
+│   ├── index.js              HTTP server, WebSocket, file watchers
+│   ├── app.js                Express routes
+│   └── lib/                  Parsers, path safety, auth, config
+├── fixtures/clawd/           Sample agents, missions, and backlog
+├── tests/                    Unit and API tests
+├── docs/AUDIT-2026-12.md     December 2026 health audit
+├── .github/workflows/
+│   ├── ci.yml                Lint, typecheck, test, build
+│   └── deploy.yml            Existing Vercel deploy workflow
+└── vercel.json
 ```
 
-## API Endpoints
+The API never talks to a database. It reads markdown and JSON from `CLAWD_PATH`:
+
+- `memory/{agent}/WORKING.md` — agent activity and current task
+- `dashboard/state.json` — optional status cache
+- `agents/{agent}/SOUL.md` — agent identity excerpt
+- `mission-control/active/*.md` — open missions
+- `mission-control/completed/*.md` — completed missions
+- `backlog/priorities.md` — ranked backlog
+
+## API
 
 | Endpoint | Description |
 |----------|-------------|
-| `GET /api/agents` | List all agents with status |
-| `GET /api/missions` | Get missions grouped by status |
-| `GET /api/feed` | Recent activity feed |
-| `GET /api/health` | Health check |
+| `GET /api/health` | Liveness check |
+| `GET /api/agents` | Agent roster with status |
+| `GET /api/agents/:name` | Agent profile |
+| `GET /api/agents/:name/tasks` | Missions assigned to an agent |
+| `GET /api/agents/:name/crons` | Cron jobs mentioning an agent |
+| `GET /api/missions` | Missions grouped by status |
+| `POST /api/missions` | Create a mission markdown file |
+| `POST /api/missions/:id/complete` | Move a mission to `completed/` |
+| `GET /api/feed` | Recent activity from `WORKING.md` |
+| `GET /api/metrics` | Squad metrics |
+| `GET /api/system` | Host memory, disk, and load |
+| `GET /api/backlog` | Parsed `backlog/priorities.md` |
+| `GET /api/crons` | Cron jobs from `~/.clawdbot/cron/jobs.json` |
+| `GET /api/alerts` | Alerts and escalations |
+| `GET /api/logs` | Log file listing or tail |
+| `GET /api/git` | Git status for `CLAWD_PATH` |
+| `GET /api/prs` | Open PRs for the configured GitHub repos (`gh` CLI) |
+| `GET /api/builds` | Build notes under `mission-control/builds/` |
+| `WS /ws` | Live agent, mission, feed, and stats events |
 
-## Data Sources
+If `MISSIONCONTROL_API_TOKEN` is set, send `Authorization: Bearer <token>` on API calls. Browser WebSocket clients can pass `?token=<token>`.
 
-The API reads from the clawd filesystem:
+## Data layout for a real clawd install
 
-- `agents/*/SOUL.md` - Agent identity (name, role, emoji)
-- `agents/*/WORKING.md` - Agent status (last modified time)
-- `mission-control/active/*.md` - Active missions
-- `mission-control/completed/*.md` - Completed missions
-- `agents/*/memory/*.md` - Activity logs
-
-## Configuration
-
-Set `CLAWD_PATH` environment variable to point to your clawd installation:
-
-```bash
-CLAWD_PATH=/home/node/clawd npm run server
+```
+$CLAWD_PATH/
+  agents/{agent}/SOUL.md
+  memory/{agent}/WORKING.md
+  dashboard/state.json
+  mission-control/active/*.md
+  mission-control/completed/*.md
+  mission-control/alerts/*.md
+  mission-control/escalations/*.md
+  mission-control/builds/*.md
+  backlog/priorities.md
+  logs/
 ```
 
----
+## CI
 
-## Deployment
+GitHub Actions workflow `.github/workflows/ci.yml` runs on pushes and pull requests to `main`:
 
-### Vercel (Recommended)
+1. `pnpm install --frozen-lockfile`
+2. `pnpm run lint`
+3. `pnpm run typecheck`
+4. `pnpm test`
+5. `pnpm run build`
 
-This project includes CI/CD via GitHub Actions for automatic Vercel deployments.
+`.github/workflows/deploy.yml` still handles Vercel preview and production deploys. Those jobs need `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` repository secrets. This health-pass change does not deploy anything.
 
-#### Setup
+## Security notes for operators
 
-1. **Create Vercel Project**
-   ```bash
-   # Install Vercel CLI
-   pnpm add -g vercel
-   
-   # Link project (first time)
-   vercel
-   ```
-
-2. **Get Vercel Credentials**
-   - Go to [Vercel Account Settings](https://vercel.com/account/tokens) → Create token
-   - Go to your project settings → General → copy "Project ID" and "Team ID" (Org ID)
-
-3. **Add GitHub Secrets**
-   
-   Go to your repo → Settings → Secrets and variables → Actions → New repository secret:
-   
-   | Secret | Description |
-   |--------|-------------|
-   | `VERCEL_TOKEN` | Your Vercel API token |
-   | `VERCEL_ORG_ID` | Your Vercel Team/Org ID |
-   | `VERCEL_PROJECT_ID` | Your Vercel Project ID |
-
-4. **Push to Deploy**
-   - Push to `main` → Production deployment
-   - Open PR → Preview deployment with comment
-
-### CI/CD Pipeline
-
-The GitHub Actions workflow (`.github/workflows/deploy.yml`) provides:
-
-- **Lint & Build** - Runs on every push/PR
-- **Preview Deployments** - Automatic preview URLs on PRs
-- **Production Deployments** - Auto-deploy to production on merge to main
-
-### Manual Deployment
-
-```bash
-# Deploy preview
-vercel
-
-# Deploy production
-vercel --prod
-```
-
----
-
-## Tech Stack
-
-- **Frontend:** React 19, Tailwind CSS 4, Vite 7
-- **Backend:** Express 5, Node.js
-- **Styling:** Dark theme, card-based UI, mobile-first responsive
-- **CI/CD:** GitHub Actions, Vercel
-
-## Credits
-
-Design inspired by [@adithyashreshti](https://twitter.com/adithyashreshti)'s agent dashboard concept.
+- Set `MISSIONCONTROL_API_TOKEN` before exposing the API beyond localhost.
+- Restrict `CORS_ORIGINS` to the dashboard origin you actually use.
+- `CLAWD_PATH` should point at a directory the server is allowed to read. Mission create/complete writes markdown files under `mission-control/`.
+- `/api/logs`, `/api/git`, `/api/system`, and `/api/prs` expose operational data. Keep the token enabled on any shared host.
 
 ## License
 

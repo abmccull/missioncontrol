@@ -1,21 +1,6 @@
 import { useState } from 'react'
 import TaskCard from './TaskCard'
 
-// Fallback missions for demo
-const fallbackMissions = {
-  queue: [
-    { id: 1, title: 'Research AI task management tools', description: 'Compare the top 3 AI-powered task management tools. For each, cover: key features, pricing, unique capabilities.', priority: 'high', agent: 'SCOUT', tags: ['RESEARCH', 'AI-TOOLS'], created: '1h ago', comments: 7 },
-    { id: 2, title: 'Draft newsletter intro', description: 'Write intro for Agent Dispatch Issue 4', priority: 'medium', agent: null, tags: ['CONTENT'], created: '2h ago' },
-  ],
-  progress: [
-    { id: 3, title: 'Build Mission Control v2', description: 'Add WebSocket real-time updates and UI polish', priority: 'high', agent: 'FORGE', tags: ['DEVELOPMENT', 'PRIORITY'], created: '30m ago', comments: 2 },
-  ],
-  review: [
-    { id: 4, title: 'SEO Keyword Research', description: 'Research high-volume, low-competition SEO keywords for ChurnBusterAI', priority: 'high', agent: 'SCOUT', tags: ['RESEARCH', 'COMPETITIVE-ANALYSIS'], created: '2h ago', comments: 4 },
-  ],
-  done: []
-}
-
 const columns = [
   { key: 'queue', label: 'MISSION QUEUE', color: 'bg-gray-500', textColor: 'text-gray-300' },
   { key: 'progress', label: 'IN PROGRESS', color: 'bg-blue-500', textColor: 'text-blue-400' },
@@ -31,9 +16,12 @@ export default function MissionQueue({ missions, loading, isMobile = false, onTa
     if (onTaskClick) onTaskClick(task, column)
   }
   
-  const displayMissions = Object.keys(missions).some(k => missions[k]?.length > 0) 
-    ? missions 
-    : fallbackMissions
+  const displayMissions = {
+    queue: missions.queue || [],
+    progress: missions.progress || [],
+    review: missions.review || [],
+    done: missions.done || [],
+  }
 
   const queueCount = (displayMissions.queue?.length || 0) + (displayMissions.progress?.length || 0)
   const reviewCount = displayMissions.review?.length || 0

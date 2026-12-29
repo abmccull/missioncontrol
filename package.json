@@ -1,36 +1,68 @@
 {
   "name": "missioncontrol",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "vite",
     "server": "node server/index.js",
     "start": "concurrently \"npm run server\" \"npm run dev\"",
     "build": "vite build",
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "preview": "vite preview"
   },
   "dependencies": {
     "chokidar": "^5.0.0",
     "cors": "^2.8.6",
-    "express": "^5.2.1",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "ws": "^8.19.0"
+    "express": "^5.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.1",
-    "@tailwindcss/vite": "^4.1.18",
-    "@types/react": "^19.2.5",
+    "@eslint/js": "^9.39.5",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.19.3",
+    "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "^5.1.2",
-    "concurrently": "^9.2.1",
-    "eslint": "^9.39.1",
+    "@types/ws": "^8.18.1",
+    "@vitejs/plugin-react": "^5.2.0",
+    "concurrently": "^9.2.5",
+    "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^7.0.1",
-    "eslint-plugin-react-refresh": "^0.4.24",
+    "eslint-plugin-react-refresh": "^0.4.26",
     "globals": "^16.5.0",
-    "tailwindcss": "^4.1.18",
-    "vite": "^7.3.1"
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12"
+  },
+  "pnpm": {
+    "overrides": {
+      "shell-quote": "^1.9.0",
+      "cross-spawn@>=7.0.0 <7.1.0": "^7.1.2",
+      "tinypool": "^2.1.2",
+      "rollup@>=4.0.0 <4.59.0": "^4.59.0",
+      "@babel/core@<=7.29.0": "^7.29.6",
+      "brace-expansion@>=1.0.0 <1.1.18": "^1.1.18",
+      "js-yaml@>=4.0.0 <4.3.1": "^4.3.1",
+      "semver@>=6.0.0 <6.3.2": "^6.3.2",
+      "browserslist@<=4.28.6": "^4.28.7",
+      "source-map-js@<1.2.2": "^1.2.2",
+      "zod@<4.6.6": "^4.6.6",
+      "@humanfs/node@<0.16.8": "^0.16.8",
+      "baseline-browser-mapping@<2.11.0": "^2.11.0"
+    },
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
   }
 }
