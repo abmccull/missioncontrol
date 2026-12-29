@@ -23,17 +23,23 @@ export function getApiBaseUrl(env = import.meta.env) {
  */
 export function getWebSocketUrl(env = import.meta.env, locationLike = globalThis.location) {
   const configured = env?.VITE_WS_URL
-  if (typeof configured === 'string' && configured.trim()) {
-    return configured
-  }
   const protocol = locationLike?.protocol === 'https:' ? 'wss:' : 'ws:'
   const host = locationLike?.host || 'localhost:3000'
-  const token = env?.VITE_API_TOKEN
-  const url = `${protocol}//${host}/ws`
-  if (typeof token === 'string' && token.trim()) {
-    return `${url}?token=${encodeURIComponent(token.trim())}`
-  }
-  return url
+  const base = typeof configured === 'string' && configured.trim()
+    ? configured.trim()
+    : `${protocol}//${host}/ws`
+  return appendWsToken(base, env?.VITE_API_TOKEN)
+}
+
+/**
+ * @param {string} url
+ * @param {string | undefined} token
+ */
+function appendWsToken(url, token) {
+  if (typeof token !== 'string' || !token.trim()) return url
+  const parsed = new URL(url)
+  parsed.searchParams.set('token', token.trim())
+  return parsed.toString()
 }
 
 /**

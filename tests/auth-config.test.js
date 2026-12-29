@@ -1,5 +1,9 @@
+import { mkdtemp, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { getApiToken, isWebSocketAuthorized, readRequestToken } from '../server/lib/auth.js'
+import { loadEnvFile } from '../server/lib/config.js'
 import { getApiBaseUrl, getWebSocketUrl } from '../src/lib/api.js'
 
 describe('auth helpers', () => {
@@ -26,6 +30,18 @@ describe('auth helpers', () => {
   })
 })
 
+describe('env file loading', () => {
+  it('loads missing keys from .env without overriding existing values', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'mc-env-'))
+    const filePath = path.join(dir, '.env')
+    await writeFile(filePath, 'CLAWD_PATH=/from-file\nPORT=4000\n# comment\n')
+    const env = { PORT: '3001' }
+    loadEnvFile(filePath, env)
+    expect(env.CLAWD_PATH).toBe('/from-file')
+    expect(env.PORT).toBe('3001')
+  })
+})
+
 describe('frontend api helpers', () => {
   it('defaults to same-origin urls', () => {
     expect(getApiBaseUrl({})).toBe('')
@@ -35,5 +51,12 @@ describe('frontend api helpers', () => {
   it('honors explicit overrides', () => {
     expect(getApiBaseUrl({ VITE_API_URL: 'https://api.example/' })).toBe('https://api.example')
     expect(getWebSocketUrl({ VITE_WS_URL: 'wss://api.example/ws' })).toBe('wss://api.example/ws')
+  })
+
+  it('appends the API token to an overridden websocket url', () => {
+    expect(getWebSocketUrl({
+      VITE_WS_URL: 'wss://api.example/ws?foo=1',
+      VITE_API_TOKEN: 'secret',
+    })).toBe('wss://api.example/ws?foo=1&token=secret')
   })
 })

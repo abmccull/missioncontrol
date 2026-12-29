@@ -38,11 +38,12 @@ export function requireApiToken(token) {
       next()
       return
     }
-    if (req.path === '/api/health' || req.path === '/health') {
+    const requestPath = req.path.toLowerCase()
+    if (requestPath === '/api/health' || requestPath === '/health') {
       next()
       return
     }
-    if (!req.path.startsWith('/api')) {
+    if (!requestPath.startsWith('/api')) {
       next()
       return
     }

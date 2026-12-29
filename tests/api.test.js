@@ -111,6 +111,9 @@ describe('Mission Control API', () => {
         headers: { Authorization: 'Bearer secret' },
       })
       expect(allowed.status).toBe(200)
+
+      const mixedCase = await fetch(`${base}/API/agents`)
+      expect(mixedCase.status).toBe(401)
     })
   })
 

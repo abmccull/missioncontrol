@@ -8,9 +8,37 @@ export const REPO_ROOT = path.resolve(__dirname, '..', '..')
 export const FIXTURE_CLAWD_PATH = path.join(REPO_ROOT, 'fixtures', 'clawd')
 
 /**
+ * Load KEY=VALUE pairs from a .env file into `env` without overriding existing keys.
+ * @param {string} [filePath]
+ * @param {NodeJS.ProcessEnv} [env]
+ */
+export function loadEnvFile(filePath = path.join(REPO_ROOT, '.env'), env = process.env) {
+  if (!fs.existsSync(filePath)) return
+  const content = fs.readFileSync(filePath, 'utf8')
+  for (const rawLine of content.split('\n')) {
+    const line = rawLine.trim()
+    if (!line || line.startsWith('#')) continue
+    const idx = line.indexOf('=')
+    if (idx === -1) continue
+    const key = line.slice(0, idx).trim()
+    if (!key || env[key] !== undefined) continue
+    let value = line.slice(idx + 1).trim()
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1)
+    }
+    env[key] = value
+  }
+}
+
+/**
  * @param {NodeJS.ProcessEnv} [env]
  */
 export function loadConfig(env = process.env) {
+  if (env === process.env) loadEnvFile()
+
   const defaultClawd = fs.existsSync(FIXTURE_CLAWD_PATH)
     ? FIXTURE_CLAWD_PATH
     : '/home/node/clawd'

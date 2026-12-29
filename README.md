@@ -18,7 +18,7 @@ pnpm install
 cp .env.example .env
 ```
 
-`.env` is optional. The defaults below are enough to run the app locally:
+`.env` is optional. The API process loads `.env` from the repo root on startup and leaves already-exported variables unchanged. The defaults below are enough to run the app locally:
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
